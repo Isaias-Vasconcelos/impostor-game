@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo do Impostor</title>
+    <!-- Adicionando biblioteca SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .setup-screen,
+        .reveal-screen,
+        .game-screen {
+            display: none;
+        }
+
+        .setup-screen.active,
+        .reveal-screen.active,
+        .game-screen.active {
+            display: block;
+        }
+
+        .word-input {
+            margin-bottom: 30px;
+        }
+
+        .word-input label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .word-input input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+            transition: border-color 0.3s;
+        }
+
+        .word-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .player-reveal {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .player-number {
+            font-size: 2em;
+            color: #667eea;
+            font-weight: 700;
+            margin-bottom: 30px;
+        }
+
+        .word-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 40px;
+            border-radius: 15px;
+            margin: 30px 0;
+            font-size: 2.5em;
+            font-weight: 700;
+            text-align: center;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .impostor-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .hidden-word {
+            filter: blur(15px);
+            user-select: none;
+        }
+
+        .reveal-btn {
+            background: #4CAF50;
+            margin-top: 20px;
+        }
+
+        .reveal-btn:hover {
+            box-shadow: 0 10px 20px rgba(76, 175, 80, 0.3);
+        }
+
+        .next-btn {
+            background: #2196F3;
+            margin-top: 20px;
+        }
+
+        .timer {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .timer-display {
+            font-size: 3em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .timer-display.warning {
+            color: #f5576c;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .players-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .player-card {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .player-card.ready {
+            background: #e8f5e9;
+            border-color: #4CAF50;
+        }
+
+        .player-name {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .player-status {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .game-controls .btn {
+            flex: 1;
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .reset-btn:hover {
+            box-shadow: 0 10px 20px rgba(240, 147, 251, 0.3);
+        }
+
+        .instructions {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+
+        .instructions h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            color: #555;
+            line-height: 1.8;
+        }
+
+        /* Adicionando estilos para seleção de número de jogadores */
+        .player-selector {
+            margin-bottom: 30px;
+        }
+
+        .player-selector label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .player-selector input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+            transition: border-color 0.3s;
+        }
+
+        .player-selector input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Adicionando estilos para inputs de nomes dos jogadores */
+        .player-names {
+            margin-bottom: 30px;
+        }
+
+        .player-names label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .player-name-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .player-name-input span {
+            min-width: 80px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .player-name-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .player-name-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Adicionando estilos para sistema de dicas */
+        .hint-box {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(253, 203, 110, 0.3);
+            border: 2px solid #fdcb6e;
+        }
+
+        .hint-box h3 {
+            color: #d63031;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .hint-text {
+            color: #2d3436;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .hint-box.hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🕵️ Jogo do Impostor</h1>
+        <p class="subtitle">Descubra quem não sabe a palavra!</p>
+
+        <!-- Tela de Configuração -->
+        <div class="setup-screen active">
+            <div class="instructions">
+                <h3>Como Jogar:</h3>
+                <ul>
+                    <li>Escolha quantos jogadores vão participar (3 a 10 jogadores)</li>
+                    <li>Defina quantos impostores terão no jogo (1 a 3)</li>
+                    <li>Escolha o tempo da rodada (1 a 10 minutos)</li>
+                    <li>Digite o nome de cada jogador</li>
+                    <li>Todos os jogadores, exceto os impostores, recebem a mesma palavra</li>
+                    <li>Os IMPOSTORES recebem uma palavra diferente</li>
+                    <li>💡 Na metade do tempo, uma DICA sobre a palavra é revelada para todos!</li>
+                    <li>Cada jogador descreve a palavra sem dizer ela</li>
+                    <li>Ao final do tempo, votem em quem são os impostores!</li>
+                </ul>
+            </div>
+
+            <!-- Adicionando seletor de número de jogadores -->
+            <div class="player-selector">
+                <label for="numPlayers">Número de Jogadores:</label>
+                <input type="number" id="numPlayers" min="3" max="10" value="4"
+                    placeholder="Digite o número de jogadores (3-10)" onchange="generateNameInputs()" />
+            </div>
+
+            <!-- Adicionando seletor de número de impostores -->
+            <div class="player-selector">
+                <label for="numImpostors">Número de Impostores:</label>
+                <input type="number" id="numImpostors" min="1" max="3" value="1"
+                    placeholder="Digite o número de impostores (1-3)" />
+            </div>
+
+            <!-- Adicionando seletor de tempo da partida -->
+            <div class="player-selector">
+                <label for="gameTime">Tempo da Partida (minutos):</label>
+                <input type="number" id="gameTime" min="1" max="10" value="2"
+                    placeholder="Digite o tempo da partida (1-10 minutos)" />
+            </div>
+
+            <!-- Adicionando seção de inputs de nomes -->
+            <div class="player-names">
+                <label>Nomes dos Jogadores:</label>
+                <div id="nameInputsContainer">
+                    <!-- Os inputs serão gerados dinamicamente -->
+                </div>
+            </div>
+
+            <div
+                style="background: #e8f5e9; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 30px; border: 2px solid #4CAF50;">
+                <p style="color: #2e7d32; font-size: 1.1em; font-weight: 600; margin-bottom: 10px;">✨ Palavra Aleatória
+                    Selecionada!</p>
+                <p style="color: #555;">Uma palavra do cotidiano brasileiro será escolhida automaticamente para esta
+                    rodada</p>
+            </div>
+
+            <button class="btn" onclick="startGame()">Iniciar Jogo</button>
+        </div>
+
+        <!-- Tela de Revelação -->
+        <div class="reveal-screen">
+            <div class="player-reveal">
+                <div class="player-number"><span id="currentPlayerName">Jogador 1</span></div>
+
+                <p style="color: #666; margin-bottom: 20px;">Clique no botão para revelar sua palavra</p>
+
+                <!-- Removida classe hidden-word e ofuscamento -->
+                <div class="word-card" id="wordCard" style="display: none;">
+                    <span id="revealedWord">PALAVRA</span>
+                </div>
+
+                <button class="btn reveal-btn" id="revealBtn" onclick="revealWord()">👁️ Revelar Palavra</button>
+                <button class="btn next-btn" id="nextBtn" style="display: none;" onclick="nextPlayer()">Próximo Jogador
+                    →</button>
+            </div>
+        </div>
+
+        <!-- Tela do Jogo -->
+        <div class="game-screen">
+            <div class="timer">
+                <div class="timer-display" id="timerDisplay">2:00</div>
+                <p style="color: #666;">Tempo restante</p>
+            </div>
+
+            <!-- Adicionando box de dica que aparece na metade do tempo -->
+            <div class="hint-box hidden" id="hintBox">
+                <h3>💡 DICA REVELADA!</h3>
+                <p class="hint-text" id="hintText"></p>
+            </div>
+
+            <!-- Grid de jogadores será gerada dinamicamente -->
+            <div class="players-grid" id="playersGrid">
+                <!-- Cards de jogadores serão inseridos aqui dinamicamente -->
+            </div>
+
+            <div
+                style="background: #fff3cd; padding: 15px; border-radius: 10px; text-align: center; margin-bottom: 20px; border: 2px solid #ffc107;">
+                <strong>🤔 Discutam e descubram quem são os impostores!</strong>
+            </div>
+
+            <div class="game-controls">
+                <button class="btn reset-btn" onclick="resetGame()">🔄 Nova Rodada</button>
+                <button class="btn" onclick="revealImpostor()">🎭 Revelar Impostores</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const palavrasBrasileiras = [
+            'abacaxi', 'açúcar', 'arroz', 'feijão', 'café', 'pão', 'manteiga', 'queijo', 'leite', 'macarrão',
+            'tomate', 'cebola', 'alho', 'batata', 'cenoura', 'banana', 'laranja', 'maçã', 'uva', 'melancia',
+            'mamão', 'abacate', 'limão', 'manga', 'goiaba', 'morango', 'melão', 'caju', 'coco', 'maracujá',
+            'açaí', 'guaraná', 'brigadeiro', 'pudim', 'sorvete', 'bolo', 'biscoito', 'chocolate', 'doce', 'chiclete',
+            'cachorro', 'gato', 'passarinho', 'peixe', 'tartaruga', 'coelho', 'hamster', 'papagaio', 'cavalo', 'vaca',
+            'porco', 'galinha', 'pato', 'elefante', 'leão', 'tigre', 'girafa', 'macaco', 'urso', 'lobo',
+            'telefone', 'celular', 'computador', 'notebook', 'tablet', 'televisão', 'rádio', 'fone', 'carregador', 'controle',
+            'geladeira', 'fogão', 'micro-ondas', 'liquidificador', 'batedeira', 'panela', 'frigideira', 'prato', 'copo', 'garfo',
+            'faca', 'colher', 'garrafa', 'jarra', 'xícara', 'caneca', 'tigela', 'assadeira', 'forma', 'tábua',
+            'sofá', 'cadeira', 'mesa', 'cama', 'travesseiro', 'cobertor', 'lençol', 'cortina', 'tapete', 'estante',
+            'guarda-roupa', 'cômoda', 'espelho', 'quadro', 'abajur', 'luminária', 'ventilador', 'ar-condicionado', 'aquecedor', 'vassoura',
+            'rodo', 'balde', 'pano', 'esponja', 'detergente', 'sabão', 'amaciante', 'desinfetante', 'álcool', 'água-sanitária',
+            'carro', 'moto', 'bicicleta', 'ônibus', 'metrô', 'trem', 'avião', 'barco', 'navio', 'helicóptero',
+            'caminhão', 'táxi', 'uber', 'entregador', 'motoboy', 'cobrador', 'mecânico', 'eletricista', 'encanador', 'pedreiro', 'pintor', 'carpinteiro',
+            'marceneiro', 'serralheiro', 'soldador', 'jardineiro', 'paisagista', 'decorador', 'designer', 'estilista', 'costureira', 'alfaiate',
+            'cabeleireiro', 'barbeiro', 'manicure', 'pedicure', 'esteticista', 'maquiador', 'fotógrafo', 'cinegrafista', 'jornalista', 'repórter',
+            'apresentador', 'ator', 'atriz', 'cantor', 'cantora', 'músico', 'dançarino', 'bailarino', 'artista', 'pintor',
+            'escultor', 'escritor', 'poeta', 'dramaturgo', 'diretor', 'produtor', 'roteirista', 'editor', 'revisor', 'tradutor',
+            'intérprete', 'locutor', 'dublador', 'comediante', 'mágico', 'palhaço', 'malabarista', 'acrobata', 'equilibrista', 'trapezista',
+            'criança', 'bebê', 'adolescente', 'adulto', 'idoso', 'homem', 'mulher', 'menino', 'menina', 'pai',
+            'mãe', 'filho', 'filha', 'irmão', 'irmã', 'avô', 'avó', 'neto', 'neta', 'tio',
+            'tia', 'sobrinho', 'sobrinha', 'primo', 'prima', 'cunhado', 'cunhada', 'sogro', 'sogra', 'genro',
+            'nora', 'padrasto', 'madrasta', 'enteado', 'enteada', 'padrinho', 'madrinha', 'afilhado', 'afilhada', 'amigo',
+            'amiga', 'colega', 'vizinho', 'vizinha', 'conhecido', 'estranho', 'namorado', 'namorada', 'noivo', 'noiva',
+            'marido', 'esposa', 'casal', 'família', 'parente', 'ancestral', 'descendente', 'herdeiro', 'sucessor', 'predecessor'
+        ];
+
+        const categoriasPalavras = {
+            'frutas': ['abacaxi', 'banana', 'laranja', 'maçã', 'uva', 'melancia', 'mamão', 'abacate', 'limão', 'manga', 'goiaba', 'morango', 'melão', 'caju', 'coco', 'maracujá', 'açaí'],
+            'alimentos': ['açúcar', 'arroz', 'feijão', 'café', 'pão', 'manteiga', 'queijo', 'leite', 'macarrão', 'tomate', 'cebola', 'alho', 'batata', 'cenoura'],
+            'doces': ['brigadeiro', 'pudim', 'sorvete', 'bolo', 'biscoito', 'chocolate', 'doce', 'chiclete'],
+            'animais': ['cachorro', 'gato', 'passarinho', 'peixe', 'tartaruga', 'coelho', 'hamster', 'papagaio', 'cavalo', 'vaca'],
+            'bebidas': ['café', 'leite', 'guaraná', 'água', 'suco', 'refrigerante', 'chá'],
+            'vegetais': ['tomate', 'cebola', 'alho', 'batata', 'cenoura', 'alface', 'brócolis', 'pepino'],
+            'temperos': ['alho', 'cebola', 'sal', 'pimenta', 'açúcar'],
+            'laticínios': ['leite', 'queijo', 'manteiga', 'iogurte', 'requeijão']
+        };
+
+        const dicasGenericas = {
+            'frutas': 'Algo que você encontra na feira ou supermercado',
+            'alimentos': 'Está na cozinha e é comestível',
+            'doces': 'Sabor adocicado que agrada o paladar',
+            'animais': 'Ser vivo que pode ser domesticado ou não',
+            'bebidas': 'Líquido que se bebe',
+            'vegetais': 'Cresce da terra e é saudável',
+            'temperos': 'Usado para dar sabor à comida',
+            'laticínios': 'Derivado de origem animal'
+        };
+
+        const dicasPalavras = {
+            'abacaxi': 'Fruta tropical amarela com coroa verde',
+            'açúcar': 'Adoça o café',
+            'arroz': 'Grão branco que acompanha o feijão',
+            'feijão': 'Leguminosa essencial no prato brasileiro',
+            'café': 'Bebida quente escura da manhã',
+            'pão': 'Alimento de padaria feito com farinha',
+            'manteiga': 'Derivado do leite usado para passar no pão',
+            'queijo': 'Laticínio amarelo ou branco',
+            'leite': 'Bebida branca de origem animal',
+            'macarrão': 'Massa italiana em formato de fios',
+            'tomate': 'Fruto vermelho usado em molhos',
+            'cebola': 'Bulbo que faz chorar ao cortar',
+            'alho': 'Tempero forte em dentes pequenos',
+            'batata': 'Tubérculo que pode virar chips',
+            'cenoura': 'Raiz laranja comprida',
+            'banana': 'Fruta amarela alongada',
+            'laranja': 'Cítrico redondo alaranjado',
+            'maçã': 'Fruta vermelha ou verde associada à saúde',
+            'uva': 'Fruta pequena em cachos',
+            'melancia': 'Fruta grande verde por fora e vermelha por dentro',
+            'mamão': 'Fruta alaranjada alongada com sementes pretas',
+            'abacate': 'Fruta verde cremosa',
+            'limão': 'Cítrico verde ou amarelo azedo',
+            'manga': 'Fruta tropical amarela e doce',
+            'goiaba': 'Fruta rosa por dentro com sementes',
+            'morango': 'Fruta vermelha pequena com pontinhos',
+            'melão': 'Fruta redonda verde ou amarela',
+            'caju': 'Fruta vermelho ou amarelo com castanha',
+            'coco': 'Fruto tropical redondo com água dentro',
+            'maracujá': 'Fruta da paixão azeda',
+            'açaí': 'Fruta roxa da Amazônia energético',
+            'guaraná': 'Refrigerante brasileiro ou fruto energético',
+            'brigadeiro': 'Doce brasileiro de chocolate',
+            'pudim': 'Sobremesa gelatinosa com calda',
+            'sorvete': 'Gelado doce de várias sabores',
+            'bolo': 'Massa doce assada para festas',
+            'biscoito': 'Alimento crocante seco',
+            'chocolate': 'Doce marrom feito de cacau',
+            'doce': 'Oposto de salgado',
+            'chiclete': 'Goma de mascar',
+            'cachorro': 'Melhor amigo do homem',
+            'gato': 'Felino doméstico que mia',
+            'passarinho': 'Ave pequena que canta',
+            'peixe': 'Animal aquático com escamas',
+            'tartaruga': 'Réptil com casco protetor',
+            'coelho': 'Animal com orelhas longas que pula',
+            'hamster': 'Roedor pequeno de estimação',
+            'papagaio': 'Ave colorida que fala',
+            'cavalo': 'Animal usado para cavalgar',
+            'vaca': 'Animal que produz leite'
+        };
+
+        let secretWord = '';
+        let impostorWord = '';
+        let impostorIndices = [];
+        let currentPlayerIndex = 0;
+        let wordRevealed = false;
+        let timerInterval = null;
+        let timeRemaining = 120;
+        let totalGameTime = 120;
+        let hintCounter = 0;
+        let usedWords = [];
+        let numPlayers = 4;
+        let playerNames = [];
+        let numImpostors = 1;
+
+        function selectRandomWord() {
+            // Se todas as palavras foram usadas, reseta a lista
+            if (usedWords.length >= palavrasBrasileiras.length) {
+                usedWords = [];
+            }
+
+            let selectedWord;
+            do {
+                const randomIndex = Math.floor(Math.random() * palavrasBrasileiras.length);
+                selectedWord = palavrasBrasileiras[randomIndex];
+            } while (usedWords.includes(selectedWord));
+
+            usedWords.push(selectedWord);
+            return selectedWord;
+        }
+
+        // function selectImpostorWord(mainWord) {
+        //     let impostorWord;
+        //     do {
+        //         const randomIndex = Math.floor(Math.random() * palavrasBrasileiras.length);
+        //         impostorWord = palavrasBrasileiras[randomIndex];
+        //     } while (impostorWord === mainWord);
+
+        //     return 'SEM PALAVRA';
+        // }
+
+        function selectImpostorWord(mainWord) {
+            // define a chance (ex: 30%)
+            const chanceSemPalavra = 0.3;
+
+            // sorteia um número entre 0 e 1
+            if (Math.random() < chanceSemPalavra) {
+                return 'SEM PALAVRA';
+            }
+
+            // caso contrário, pega uma palavra aleatória diferente da principal
+            let impostorWord;
+            do {
+                const randomIndex = Math.floor(Math.random() * palavrasBrasileiras.length);
+                impostorWord = palavrasBrasileiras[randomIndex];
+            } while (impostorWord === mainWord);
+
+            return impostorWord;
+        }
+
+        function generateNameInputs() {
+            const playerInput = document.getElementById('numPlayers');
+            const numPlayersValue = parseInt(playerInput.value);
+
+            if (isNaN(numPlayersValue) || numPlayersValue < 3 || numPlayersValue > 10) {
+                return;
+            }
+
+            const container = document.getElementById('nameInputsContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < numPlayersValue; i++) {
+                const inputDiv = document.createElement('div');
+                inputDiv.className = 'player-name-input';
+                inputDiv.innerHTML = `
+                    <span>Jogador ${i + 1}:</span>
+                    <input 
+                        type="text" 
+                        id="playerName${i}" 
+                        placeholder="Digite o nome do jogador ${i + 1}"
+                        value="Jogador ${i + 1}"
+                    />
+                `;
+                container.appendChild(inputDiv);
+            }
+
+            // Atualizar limite de impostores baseado no número de jogadores
+            const impostorInput = document.getElementById('numImpostors');
+            const maxImpostors = Math.min(3, Math.floor(numPlayersValue / 2));
+            impostorInput.max = maxImpostors;
+            if (parseInt(impostorInput.value) > maxImpostors) {
+                impostorInput.value = maxImpostors;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            generateNameInputs();
+        });
+
+        function startGame() {
+            const playerInput = document.getElementById('numPlayers');
+            numPlayers = parseInt(playerInput.value);
+
+            if (isNaN(numPlayers) || numPlayers < 3 || numPlayers > 10) {
+                alert('Por favor, escolha entre 3 e 10 jogadores!');
+                return;
+            }
+
+            const impostorInput = document.getElementById('numImpostors');
+            numImpostors = parseInt(impostorInput.value);
+            const maxImpostors = Math.floor(numPlayers / 2);
+
+            if (isNaN(numImpostors) || numImpostors < 1 || numImpostors > maxImpostors) {
+                alert(`Por favor, escolha entre 1 e ${maxImpostors} impostores para ${numPlayers} jogadores!`);
+                return;
+            }
+
+            const gameTimeInput = document.getElementById('gameTime');
+            const gameTimeMinutes = parseInt(gameTimeInput.value);
+
+            if (isNaN(gameTimeMinutes) || gameTimeMinutes < 1 || gameTimeMinutes > 10) {
+                alert('Por favor, escolha um tempo entre 1 e 10 minutos!');
+                return;
+            }
+
+            totalGameTime = gameTimeMinutes * 60;
+            hintCounter = 0;
+
+            playerNames = [];
+            for (let i = 0; i < numPlayers; i++) {
+                const nameInput = document.getElementById(`playerName${i}`);
+                const name = nameInput.value.trim() || `Jogador ${i + 1}`;
+                playerNames.push(name);
+            }
+
+            secretWord = selectRandomWord();
+            impostorWord = selectImpostorWord(secretWord);
+
+            impostorIndices = [];
+            const availableIndices = Array.from({ length: numPlayers }, (_, i) => i);
+
+            for (let i = 0; i < numImpostors; i++) {
+                const randomIndex = Math.floor(Math.random() * availableIndices.length);
+                impostorIndices.push(availableIndices[randomIndex]);
+                availableIndices.splice(randomIndex, 1);
+            }
+
+            currentPlayerIndex = 0;
+            wordRevealed = false;
+
+            generatePlayerCards();
+
+            document.querySelector('.setup-screen').classList.remove('active');
+            document.querySelector('.reveal-screen').classList.add('active');
+
+            updatePlayerReveal();
+        }
+
+        function generatePlayerCards() {
+            const playersGrid = document.getElementById('playersGrid');
+            playersGrid.innerHTML = '';
+
+            for (let i = 0; i < numPlayers; i++) {
+                const playerCard = document.createElement('div');
+                playerCard.className = 'player-card ready';
+                playerCard.innerHTML = `
+                    <div class="player-name">${playerNames[i]}</div>
+                    <div class="player-status">✓ Pronto</div>
+                `;
+                playersGrid.appendChild(playerCard);
+            }
+        }
+
+        function updatePlayerReveal() {
+            document.getElementById('currentPlayerName').textContent = playerNames[currentPlayerIndex];
+            document.getElementById('wordCard').style.display = 'none';
+            document.getElementById('revealBtn').style.display = 'block';
+            document.getElementById('nextBtn').style.display = 'none';
+            wordRevealed = false;
+
+            const wordCard = document.getElementById('wordCard');
+            if (impostorIndices.includes(currentPlayerIndex)) {
+                document.getElementById('revealedWord').textContent = impostorWord.toUpperCase();
+                wordCard.classList.add('impostor-card');
+            } else {
+                document.getElementById('revealedWord').textContent = secretWord.toUpperCase();
+                wordCard.classList.remove('impostor-card');
+            }
+        }
+
+        function revealWord() {
+            if (!wordRevealed) {
+                document.getElementById('wordCard').style.display = 'flex';
+                document.getElementById('revealBtn').style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'block';
+                wordRevealed = true;
+            }
+        }
+
+        function nextPlayer() {
+            currentPlayerIndex++;
+
+            if (currentPlayerIndex >= numPlayers) {
+                startTimer();
+                document.querySelector('.reveal-screen').classList.remove('active');
+                document.querySelector('.game-screen').classList.add('active');
+            } else {
+                updatePlayerReveal();
+            }
+        }
+
+        function startTimer() {
+            timeRemaining = totalGameTime;
+            hintCounter = 0;
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+
+                const tempoDecorrido = totalGameTime - timeRemaining;
+                if (tempoDecorrido > 0 && tempoDecorrido % 30 === 0) {
+                    revealHint();
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    Swal.fire({
+                        title: '⏰ Tempo Esgotado!',
+                        text: 'Hora de votar nos impostores!',
+                        icon: 'warning',
+                        confirmButtonText: 'OK',
+                        confirmButtonColor: '#667eea'
+                    });
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const timerDisplay = document.getElementById('timerDisplay');
+            timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            // Adiciona efeito de alerta quando tempo está acabando
+            if (timeRemaining <= 10) {
+                timerDisplay.style.animation = 'pulse 1s infinite';
+                timerDisplay.style.color = '#f5576c';
+            } else {
+                timerDisplay.style.animation = 'none';
+                timerDisplay.style.color = '#667eea';
+            }
+        }
+
+        function encontrarCategoriaComum(palavra1, palavra2) {
+            for (const [categoria, palavras] of Object.entries(categoriasPalavras)) {
+                if (palavras.includes(palavra1) && palavras.includes(palavra2)) {
+                    return categoria;
+                }
+            }
+            return null;
+        }
+
+        function revealHint() {
+            hintCounter++;
+
+            const hintBox = document.getElementById('hintBox');
+            const hintText = document.getElementById('hintText');
+
+            const categoriaComum = encontrarCategoriaComum(secretWord, impostorWord);
+
+            let hint;
+            if (categoriaComum) {
+                hint = dicasGenericas[categoriaComum];
+            } else {
+                hint = `Palavra comum no dia a dia brasileiro`;
+            }
+
+            hintText.textContent = `Dica ${hintCounter}: ${hint}`;
+            hintBox.classList.remove('hidden');
+
+            hintBox.style.animation = 'pulse 0.5s ease-in-out';
+
+            setTimeout(() => {
+                hintBox.style.animation = '';
+            }, 500);
+        }
+
+        function revealImpostor() {
+            Swal.fire({
+                title: '🎭 Revelar Impostores?',
+                text: 'Tem certeza que quer revelar quem são os impostores?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sim, revelar!',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#667eea',
+                cancelButtonColor: '#f5576c'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const impostorNames = impostorIndices.map(idx => playerNames[idx]).join(', ');
+                    const titleText = numImpostors === 1
+                        ? `O impostor era: ${impostorNames}!`
+                        : `Os impostores eram: ${impostorNames}!`;
+
+                    Swal.fire({
+                        title: '🎭 Resultado',
+                        html: `
+                            <div style="text-align: left; font-size: 1.1em;">
+                                <p style="margin-bottom: 15px; font-weight: 600; color: #667eea;">${titleText}</p>
+                                <p style="margin-bottom: 8px;"><strong>Palavra dos jogadores:</strong> <span style="color: #4CAF50;">${secretWord.toUpperCase()}</span></p>
+                                <p><strong>Palavra ${numImpostors === 1 ? 'do impostor' : 'dos impostores'}:</strong> <span style="color: #f5576c;">${impostorWord.toUpperCase()}</span></p>
+                            </div>
+                        `,
+                        icon: 'info',
+                        confirmButtonText: 'Entendi',
+                        confirmButtonColor: '#667eea',
+                        width: '600px'
+                    });
+                }
+            });
+        }
+
+        function resetGame() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+
+            secretWord = '';
+            impostorWord = '';
+            impostorIndices = [];
+            currentPlayerIndex = 0;
+            wordRevealed = false;
+            timeRemaining = 120;
+            totalGameTime = 120;
+            hintCounter = 0;
+
+            document.getElementById('hintBox').classList.add('hidden');
+
+            document.querySelector('.game-screen').classList.remove('active');
+            document.querySelector('.reveal-screen').classList.remove('active');
+            document.querySelector('.setup-screen').classList.add('active');
+        }
+    </script>
+</body>
+
+</html>
